@@ -2,13 +2,19 @@
 
 Bu depo, Telegram botundan bağımsız GOLD STAR SLOT Android/PWA oyun projesini içerir.
 
-## Kaynak kod
+## Render kurulumu
 
-`GOLD_STAR_SLOT_TAM_PROJE.zip` arşivini indirip bilgisayarında veya telefonda aç. Arşivdeki `server.js`, `package.json`, `render.yaml` ve `public/` klasörünü proje köküne çıkardıktan sonra Render üzerinden dağıtım yapabilirsin.
+Depodaki `render.yaml` Blueprint yapılandırması, proje arşivini derleme sırasında açar ve Node.js uygulamasını başlatır. Render Dashboard'da yeni Blueprint oluştururken bu depoyu seç.
+
+- Servis adı: `gold-star-slot`
+- Veritabanı: SQLite, Render kalıcı diski üzerinde
+- Yönetici kullanıcı adı: `goldadmin`
+- Yönetici şifresi: Render Blueprint kurulumu sırasında senin belirleyeceğin gizli değer
 
 ## Önemli
 
-- Oyun sanal GS kredileri kullanır; gerçek para yatırma/çekme veya nakit ödül içermez.
+- Bu oyun Telegram botundan ve onun bakiyesinden bağımsızdır.
+- Oyun yalnızca nakde çevrilemeyen sanal GS kredileri kullanır; para yatırma, para çekme veya nakit ödül yoktur.
 - Gerçek `SESSION_SECRET` ve `ADMIN_PASSWORD` değerlerini bu herkese açık depoya koyma.
-- Render dağıtımı için ücretli Starter hizmeti ve kalıcı disk tanımlıdır; dağıtmadan önce fiyatı kontrol et.
-- Android APK henüz derlenmiş değildir. Capacitor ayarındaki sunucu adresi dağıtım sonrası güncellenmelidir.
+- Blueprint, kalıcı diskli Starter web servisi tanımlar. Ücretini Render ekranında kontrol etmeden Apply/Deploy adımını onaylama.
+- Android APK henüz derlenmiş değildir. Sunucu yayına alındıktan sonra Capacitor yapılandırmasına sunucu adresi eklenip Android paketi derlenmelidir.
