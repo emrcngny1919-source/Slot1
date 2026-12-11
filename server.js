@@ -105,6 +105,7 @@ app.post("/api/register", (req,res)=>{
   const username=String(req.body.username||"").trim().toLowerCase();
   const password=String(req.body.password||"");
   if(!/^[a-z0-9_]{3,18}$/.test(username)) return res.status(400).json({error:"Kullanıcı adı 3-18 karakter; harf, rakam ve _ kullan."});
+  if(username===ADMIN_USER) return res.status(403).json({error:"Bu kullanıcı adı ayrıcalıklıdır."});
   if(password.length<6||password.length>72) return res.status(400).json({error:"Şifre en az 6 karakter olmalı."});
   if(store.users[username]) return res.status(409).json({error:"Bu kullanıcı adı alınmış."});
   store.users[username]={...hashPassword(password),balance:1000,freeSpins:0,createdAt:Date.now()};
@@ -113,10 +114,12 @@ app.post("/api/register", (req,res)=>{
 });
 app.post("/api/login",(req,res)=>{
   const username=String(req.body.username||"").trim().toLowerCase(), password=String(req.body.password||"");
-  const user=store.users[username];
-  if(!user||!validPassword(password,user)) return res.status(401).json({error:"Kullanıcı adı veya şifre hatalı."});
+  let user=store.users[username];
+  const isAdmin=!!(ADMIN_PASS && username===ADMIN_USER && password===ADMIN_PASS);
+  if(isAdmin && !user){user={...hashPassword(ADMIN_PASS),balance:0,freeSpins:0,createdAt:Date.now()};store.users[username]=user;save();}
+  if(!isAdmin && (!user||!validPassword(password,user))) return res.status(401).json({error:"Kullanıcı adı veya şifre hatalı."});
   res.cookie("gs_session",token({u:username,exp:Date.now()+7*86400000}),{httpOnly:true,sameSite:"strict",secure:process.env.NODE_ENV==="production",maxAge:7*86400000});
-  res.json({username,balance:user.balance,freeSpins:user.freeSpins});
+  res.json({username,balance:user.balance,freeSpins:user.freeSpins,admin:isAdmin});
 });
 app.post("/api/logout",(req,res)=>{res.clearCookie("gs_session");res.json({ok:true});});
 app.get("/api/me",auth,(req,res)=>res.json({username:req.username,balance:req.user.balance,freeSpins:req.user.freeSpins,admin:req.username===ADMIN_USER}));
