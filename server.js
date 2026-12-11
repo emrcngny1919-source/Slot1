@@ -85,6 +85,13 @@ function rollCascadeMultiplier() {
   if(n<50) return 2;
   return 1;
 }
+// 2X, 3X and 5X symbols now actively boost the current cascade.
+// Multiple boost symbols combine additively, capped to keep rewards bounded.
+function gridBoostMultiplier(grid) {
+  const values = { "2X": 2, "3X": 3, "5X": 5 };
+  const bonus = grid.flat().reduce((sum, symbol) => sum + (values[symbol] ? values[symbol] - 1 : 0), 0);
+  return Math.min(10, 1 + bonus);
+}
 function clusters(grid) {
   const found=[], claimedWild=new Set();
   const regular=symbols.filter(s=>!["WILD","2X","3X","5X","⭐"].includes(s));
@@ -144,7 +151,7 @@ app.post("/api/spin",auth,(req,res)=>{
   if(scatterCount>=3) req.user.freeSpins+=5;
   while(cascades<8){
     const groups=clusters(grid); if(!groups.length) break;
-    const cascadeMultiplier=rollCascadeMultiplier();
+    const cascadeMultiplier=rollCascadeMultiplier()*gridBoostMultiplier(grid);
     const cascadeWin=groups.reduce((sum,g)=>sum+bet*multiplier(g.count)*cascadeMultiplier,0);
     const matches=groups.flatMap(g=>g.cells);
     for(const g of groups){
