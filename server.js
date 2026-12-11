@@ -66,31 +66,27 @@ function pick() {
   return symbols[0];
 }
 function multiplier(n) {
-  if (n >= 30) return 50;
-  if (n >= 25) return 35;
-  if (n >= 20) return 20;
-  if (n >= 16) return 12;
-  if (n >= 14) return 8;
-  if (n >= 12) return 5;
-  if (n >= 10) return 3;
-  if (n >= 8) return 2;
+  if (n >= 30) return 12;
+  if (n >= 25) return 10;
+  if (n >= 20) return 8;
+  if (n >= 16) return 6;
+  if (n >= 14) return 4;
+  if (n >= 12) return 3;
+  if (n >= 10) return 2;
+  if (n >= 8) return 1;
   return 0;
 }
 function makeGrid() { return Array.from({length:6}, () => Array.from({length:8}, pick)); }
 function rollCascadeMultiplier() {
-  const n=crypto.randomInt(100);
-  if(n<3) return 10;
-  if(n<10) return 5;
-  if(n<25) return 3;
-  if(n<50) return 2;
-  return 1;
+  // Small, controlled cascade boost: most cascades are 1x, occasional 2x.
+  return crypto.randomInt(100) < 18 ? 2 : 1;
 }
 // 2X, 3X and 5X symbols now actively boost the current cascade.
 // Multiple boost symbols combine additively, capped to keep rewards bounded.
 function gridBoostMultiplier(grid) {
   const values = { "2X": 2, "3X": 3, "5X": 5 };
   const bonus = grid.flat().reduce((sum, symbol) => sum + (values[symbol] ? values[symbol] - 1 : 0), 0);
-  return Math.min(10, 1 + bonus);
+  return Math.min(2, 1 + bonus);
 }
 function clusters(grid) {
   const found=[], claimedWild=new Set();
@@ -149,15 +145,23 @@ app.post("/api/spin",auth,(req,res)=>{
   let grid=makeGrid(), total=0, wins=[], cascades=0, frames=[], cascadeMultipliers=[];
   const scatterCount=grid.flat().filter(x=>x==="⭐").length;
   if(scatterCount>=3) req.user.freeSpins+=5;
-  while(cascades<8){
+  const maxSpinWin = bet * 20; // Hard cap: one spin can never pay more than 20x the bet.
+  while(cascades<8 && total<maxSpinWin){
     const groups=clusters(grid); if(!groups.length) break;
     const cascadeMultiplier=rollCascadeMultiplier()*gridBoostMultiplier(grid);
-    const cascadeWin=groups.reduce((sum,g)=>sum+bet*multiplier(g.count)*cascadeMultiplier,0);
     const matches=groups.flatMap(g=>g.cells);
+    let cascadeWin=0;
     for(const g of groups){
-      const baseMult=multiplier(g.count), mult=baseMult*cascadeMultiplier, prize=bet*mult;
-      total+=prize; wins.push({symbol:g.symbol,count:g.count,multiplier:mult,prize,cascade:cascades+1});
+      const baseMult=multiplier(g.count);
+      const requestedPrize=bet*baseMult*cascadeMultiplier;
+      const prize=Math.min(requestedPrize, maxSpinWin-total-cascadeWin);
+      if(prize<=0) break;
+      const mult=prize/bet;
+      cascadeWin+=prize;
+      wins.push({symbol:g.symbol,count:g.count,multiplier:mult,prize,cascade:cascades+1});
     }
+    if(cascadeWin<=0) break;
+    total+=cascadeWin;
     const before=grid.map(row=>row.slice());
     drop(grid,groups);
     cascadeMultipliers.push(cascadeMultiplier);
