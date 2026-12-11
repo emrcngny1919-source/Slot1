@@ -1,0 +1,30 @@
+name: Extract slot project files
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check and extract project archive
+        run: |
+          unzip -t GOLD_STAR_SLOT_TAM_PROJE.zip
+          unzip -o GOLD_STAR_SLOT_TAM_PROJE.zip -d .
+      - name: Switch Render build to direct source
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          p = Path("render.yaml")
+          s = p.read_text()
+          s = s.replace("unzip -o GOLD_STAR_SLOT_TAM_PROJE.zip -d . && npm install", "npm install")
+          p.write_text(s)
+          PY
+      - name: Commit extracted source
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Extract GOLD STAR SLOT source files" || echo "No changes to commit"
+          git push
