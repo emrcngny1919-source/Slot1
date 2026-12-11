@@ -122,7 +122,7 @@ app.post("/api/login",(req,res)=>{
   res.json({username,balance:user.balance,freeSpins:user.freeSpins,admin:isAdmin});
 });
 app.post("/api/logout",(req,res)=>{res.clearCookie("gs_session");res.json({ok:true});});
-app.get("/api/me",auth,(req,res)=>res.json({username:req.username,balance:req.user.balance,freeSpins:req.user.freeSpins,admin:req.username===ADMIN_USER}));
+app.get("/api/me",auth,(req,res)=>res.json({username:req.username,balance:req.user.balance,freeSpins:req.user.freeSpins,admin:!!ADMIN_PASS && req.username===ADMIN_USER}));
 app.post("/api/spin",auth,(req,res)=>{
   const bet=Math.floor(Number(req.body.bet));
   if(!Number.isInteger(bet)||bet<10||bet>5000) return res.status(400).json({error:"Bahis 10-5000 GS arasında olmalı."});
