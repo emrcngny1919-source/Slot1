@@ -86,24 +86,21 @@ function rollCascadeMultiplier() {
   return 1;
 }
 function clusters(grid) {
-  const found = [], seen = new Set(), claimedWild = new Set();
-  const special = new Set(["WILD","2X","3X","5X","⭐"]);
-  for (let r=0;r<6;r++) for (let c=0;c<8;c++) {
-    const sym = grid[r][c], key = r+","+c;
-    if (seen.has(key) || special.has(sym)) continue;
-    const stack=[[r,c]], cells=[]; seen.add(key);
-    while(stack.length) {
-      const [y,x]=stack.pop(); cells.push([y,x]);
-      for(const [ny,nx] of [[y-1,x],[y+1,x],[y,x-1],[y,x+1]]) {
-        const k=ny+","+nx;
-        if(ny<0||ny>=6||nx<0||nx>=8||seen.has(k)) continue;
-        const next=grid[ny][nx];
-        if(next===sym || (next==="WILD" && !claimedWild.has(k))) {
-          seen.add(k); if(next==="WILD") claimedWild.add(k); stack.push([ny,nx]);
-        }
-      }
+  const found=[], claimedWild=new Set();
+  const regular=symbols.filter(s=>!["WILD","2X","3X","5X","⭐"].includes(s));
+  for(const sym of regular){
+    const cells=[], wildCells=[];
+    for(let r=0;r<6;r++) for(let c=0;c<8;c++){
+      if(grid[r][c]===sym) cells.push([r,c]);
+      else if(grid[r][c]==="WILD" && !claimedWild.has(r+","+c)) wildCells.push([r,c]);
     }
-    if(cells.length>=8) found.push({symbol:sym,cells,count:cells.length});
+    const needed=Math.max(0,8-cells.length);
+    if(cells.length+Math.min(needed,wildCells.length)>=8){
+      const usedWild=wildCells.slice(0,needed);
+      usedWild.forEach(([r,c])=>claimedWild.add(r+","+c));
+      const all=cells.concat(usedWild);
+      found.push({symbol:sym,cells:all,count:all.length});
+    }
   }
   return found;
 }
