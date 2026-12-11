@@ -69,7 +69,7 @@ body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.22;ba
 <script>
 const $=id=>document.getElementById(id);let busy=false;
 async function api(url,data){const r=await fetch(url,{method:data?"POST":"GET",headers:data?{"Content-Type":"application/json"}:{},body:data?JSON.stringify(data):undefined});const j=await r.json();if(!r.ok)throw Error(j.error||"Bir hata oluştu");return j}
-function showUser(u){$("auth").classList.add("hidden");$("game").classList.remove("hidden");$("player").textContent=u.username;$("balance").textContent=u.balance.toLocaleString("tr-TR");$("free").textContent=u.freeSpins;$("adminPanel").classList.toggle("hidden",!u.admin);draw(Array.from({length:6},()=>Array(8).fill("❔")))}
+function showUser(u){$("auth").classList.add("hidden");$("game").classList.remove("hidden");$("player").textContent=u.username;$("balance").textContent=u.balance.toLocaleString("tr-TR");$("free").textContent=u.freeSpins;$("adminPanel").classList.toggle("hidden",!u.admin);draw(Array.from({length:6},(_,r)=>Array.from({length:8},(_,c)=>["👑","💎","⚡","🔱","🐉","🦅","🌌","🛡️","WILD","2X","3X","5X","⭐"][(r*8+c)%13])))}
 const symbolSvg = {
 "👑":'<svg class="symbol-art" viewBox="0 0 100 100"><path class="main" d="M12 29 29 44 48 14 68 44 88 26 79 73 21 73Z"/><path class="detail" d="M20 82H80M29 56 34 66M50 31 50 66M70 56 66 66"/><circle class="fire" cx="12" cy="24" r="6"/><circle class="accent" cx="49" cy="12" r="6"/><circle class="fire" cx="90" cy="22" r="6"/></svg>',
 "💎":'<svg class="symbol-art" viewBox="0 0 100 100"><path class="accent" d="M24 12H76L94 38 50 91 6 38Z"/><path class="silver" d="M24 12 38 38 50 91 6 38ZM76 12 62 38 50 91 94 38Z"/><path class="detail" d="M6 38H94M24 12 38 38 62 38 76 12"/></svg>',
