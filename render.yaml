@@ -3,13 +3,14 @@ services:
     name: gold-star-slot
     runtime: node
     plan: free
-    buildCommand: unzip -o GOLD_STAR_SLOT_TAM_PROJE.zip -d . && npm install
+    buildCommand: npm install
     startCommand: npm start
+    healthCheckPath: /health
     envVars:
       - key: NODE_ENV
         value: production
-      - key: DB_PATH
-        value: /tmp/goldstar.db
+      - key: DATA_FILE
+        value: /tmp/goldstar-users.json
       - key: SESSION_SECRET
         generateValue: true
       - key: ADMIN_USERNAME
