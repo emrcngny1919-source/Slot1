@@ -57,8 +57,8 @@ function validPassword(password, record) {
   const hash = crypto.scryptSync(password, record.salt, 64);
   return crypto.timingSafeEqual(hash, Buffer.from(record.hash, "hex"));
 }
-const symbols = ["🍒","🍋","🍇","🔔","💎","⭐","7️⃣"];
-const weights = [24,22,18,14,10,8,4];
+const symbols = ["👑","💎","⚡","🔱","🐉","🦅","🌌","🛡️","WILD","2X","3X","5X","⭐"];
+const weights = [15,14,13,12,10,9,8,7,5,3,2,1,1];
 function pick() {
   const n = crypto.randomInt(100);
   let sum = 0;
@@ -78,16 +78,21 @@ function multiplier(n) {
 }
 function makeGrid() { return Array.from({length:6}, () => Array.from({length:8}, pick)); }
 function clusters(grid) {
-  const seen = new Set(), found = [];
+  const found = [], seen = new Set(), claimedWild = new Set();
+  const special = new Set(["WILD","2X","3X","5X","⭐"]);
   for (let r=0;r<6;r++) for (let c=0;c<8;c++) {
     const sym = grid[r][c], key = r+","+c;
-    if (seen.has(key) || sym === "SC") continue;
+    if (seen.has(key) || special.has(sym)) continue;
     const stack=[[r,c]], cells=[]; seen.add(key);
     while(stack.length) {
       const [y,x]=stack.pop(); cells.push([y,x]);
       for(const [ny,nx] of [[y-1,x],[y+1,x],[y,x-1],[y,x+1]]) {
         const k=ny+","+nx;
-        if(ny>=0&&ny<6&&nx>=0&&nx<8&&!seen.has(k)&&grid[ny][nx]===sym){seen.add(k);stack.push([ny,nx]);}
+        if(ny<0||ny>=6||nx<0||nx>=8||seen.has(k)) continue;
+        const next=grid[ny][nx];
+        if(next===sym || (next==="WILD" && !claimedWild.has(k))) {
+          seen.add(k); if(next==="WILD") claimedWild.add(k); stack.push([ny,nx]);
+        }
       }
     }
     if(cells.length>=8) found.push({symbol:sym,cells,count:cells.length});
@@ -131,17 +136,19 @@ app.post("/api/spin",auth,(req,res)=>{
   if(free) req.user.freeSpins--; else req.user.balance-=bet;
   let grid=makeGrid(), total=0, wins=[], cascades=0;
   const scatterCount=grid.flat().filter(x=>x==="⭐").length;
+  const multipliers=grid.flat().filter(x=>["2X","3X","5X"].includes(x)).map(x=>Number(x[0]));
+  const spinMultiplier=multipliers.length?Math.max(...multipliers):1;
   if(scatterCount>=3) req.user.freeSpins+=5;
   while(cascades<6){
     const groups=clusters(grid); if(!groups.length) break;
     for(const g of groups){
-      const mult=multiplier(g.count), prize=bet*mult;
+      const baseMult=multiplier(g.count), mult=baseMult*spinMultiplier, prize=bet*mult;
       total+=prize; wins.push({symbol:g.symbol,count:g.count,multiplier:mult,prize});
     }
     drop(grid,groups); cascades++;
   }
   req.user.balance+=total; save();
-  res.json({grid,wins,total, balance:req.user.balance,freeSpins:req.user.freeSpins,usedFreeSpin:free,scatterCount,cascades});
+  res.json({grid,wins,total, balance:req.user.balance,freeSpins:req.user.freeSpins,usedFreeSpin:free,scatterCount,cascades,spinMultiplier});
 });
 app.post("/api/admin/credit",auth,(req,res)=>{
   if(!ADMIN_PASS||req.username!==ADMIN_USER) return res.status(403).json({error:"Yetki yok."});
