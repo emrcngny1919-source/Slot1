@@ -77,6 +77,14 @@ function multiplier(n) {
   return 0;
 }
 function makeGrid() { return Array.from({length:6}, () => Array.from({length:8}, pick)); }
+function rollCascadeMultiplier() {
+  const n=crypto.randomInt(100);
+  if(n<3) return 10;
+  if(n<10) return 5;
+  if(n<25) return 3;
+  if(n<50) return 2;
+  return 1;
+}
 function clusters(grid) {
   const found = [], seen = new Set(), claimedWild = new Set();
   const special = new Set(["WILD","2X","3X","5X","⭐"]);
@@ -134,21 +142,26 @@ app.post("/api/spin",auth,(req,res)=>{
   const free=req.user.freeSpins>0;
   if(!free&&req.user.balance<bet) return res.status(400).json({error:"Yetersiz GS bakiyesi."});
   if(free) req.user.freeSpins--; else req.user.balance-=bet;
-  let grid=makeGrid(), total=0, wins=[], cascades=0;
+  let grid=makeGrid(), total=0, wins=[], cascades=0, frames=[], cascadeMultipliers=[];
   const scatterCount=grid.flat().filter(x=>x==="⭐").length;
-  const multipliers=grid.flat().filter(x=>["2X","3X","5X"].includes(x)).map(x=>Number(x[0]));
-  const spinMultiplier=multipliers.length?Math.max(...multipliers):1;
   if(scatterCount>=3) req.user.freeSpins+=5;
-  while(cascades<6){
+  while(cascades<8){
     const groups=clusters(grid); if(!groups.length) break;
+    const cascadeMultiplier=rollCascadeMultiplier();
+    const cascadeWin=groups.reduce((sum,g)=>sum+bet*multiplier(g.count)*cascadeMultiplier,0);
+    const matches=groups.flatMap(g=>g.cells);
     for(const g of groups){
-      const baseMult=multiplier(g.count), mult=baseMult*spinMultiplier, prize=bet*mult;
-      total+=prize; wins.push({symbol:g.symbol,count:g.count,multiplier:mult,prize});
+      const baseMult=multiplier(g.count), mult=baseMult*cascadeMultiplier, prize=bet*mult;
+      total+=prize; wins.push({symbol:g.symbol,count:g.count,multiplier:mult,prize,cascade:cascades+1});
     }
-    drop(grid,groups); cascades++;
+    const before=grid.map(row=>row.slice());
+    drop(grid,groups);
+    cascadeMultipliers.push(cascadeMultiplier);
+    frames.push({grid:before,nextGrid:grid.map(row=>row.slice()),matches,multiplier:cascadeMultiplier,win:cascadeWin,cascade:cascades+1});
+    cascades++;
   }
   req.user.balance+=total; save();
-  res.json({grid,wins,total, balance:req.user.balance,freeSpins:req.user.freeSpins,usedFreeSpin:free,scatterCount,cascades,spinMultiplier});
+  res.json({grid,frames,cascadeMultipliers,wins,total,balance:req.user.balance,freeSpins:req.user.freeSpins,usedFreeSpin:free,scatterCount,cascades});
 });
 app.post("/api/admin/credit",auth,(req,res)=>{
   if(!ADMIN_PASS||req.username!==ADMIN_USER) return res.status(403).json({error:"Yetki yok."});
