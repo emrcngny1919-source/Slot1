@@ -2,18 +2,14 @@ services:
   - type: web
     name: gold-star-slot
     runtime: node
-    plan: starter
+    plan: free
     buildCommand: unzip -o GOLD_STAR_SLOT_TAM_PROJE.zip -d . && npm install
     startCommand: npm start
-    disk:
-      name: gold-star-slot-data
-      mountPath: /var/data
-      sizeGB: 1
     envVars:
       - key: NODE_ENV
         value: production
       - key: DB_PATH
-        value: /var/data/goldstar.db
+        value: /tmp/goldstar.db
       - key: SESSION_SECRET
         generateValue: true
       - key: ADMIN_USERNAME
